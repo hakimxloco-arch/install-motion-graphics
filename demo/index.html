@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1920, height=1080" />
+<script src="gsap.min.js"></script>
+<style>
+@font-face{font-family:"Bricolage";src:url(display.woff2) format("woff2");font-weight:200 800}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#0d3b36}
+#root{position:relative;width:1920px;height:1080px;overflow:hidden;background:#0d3b36;font-family:"Bricolage";color:#f6efdc}
+#sun{position:absolute;left:1130px;top:190px;width:700px;height:700px;border-radius:50%;background:#ff7a3d}
+.bar{position:absolute;left:1080px;width:800px;height:34px;background:#0d3b36}
+.line{position:absolute;left:130px;overflow:hidden;height:250px}
+.line span{display:inline-block;font-size:210px;line-height:240px;font-weight:800;letter-spacing:-.04em}
+#sub{position:absolute;left:142px;top:800px;font-size:52px;font-weight:500;color:#ffc48a}
+#wipe{position:absolute;inset:0;background:#ff7a3d}
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="6" data-width="1920" data-height="1080">
+  <div id="sun"></div>
+  <div class="bar" style="top:560px"></div><div class="bar" style="top:650px"></div>
+  <div class="bar" style="top:740px"></div><div class="bar" style="top:830px"></div>
+  <div class="line" style="top:270px"><span>Motion</span></div>
+  <div class="line" style="top:500px"><span>graphics</span></div>
+  <p id="sub">Sedia untuk digunakan</p>
+  <div id="wipe"></div>
+</div>
+<script>
+window.__timelines = window.__timelines || {};
+const tl = gsap.timeline({ paused: true });
+tl.fromTo("#wipe",{yPercent:0},{yPercent:-100,duration:.8,ease:"power4.inOut"},0)
+  .fromTo("#sun",{y:800},{y:0,duration:1.5,ease:"expo.out"},.4)
+  .fromTo(".bar",{scaleY:0},{scaleY:1,duration:.7,stagger:.1,ease:"power3.out"},1)
+  .fromTo(".line span",{yPercent:110},{yPercent:0,duration:1,stagger:.14,ease:"expo.out"},.7)
+  .fromTo("#sub",{opacity:0,x:-40},{opacity:1,x:0,duration:.7,ease:"power3.out"},1.5)
+  .to(".bar",{y:24,duration:2.6,stagger:.06,ease:"sine.inOut"},2.2)
+  .to(".line span",{yPercent:-110,duration:.6,stagger:.08,ease:"power4.in"},4.9)
+  .to("#sub",{opacity:0,duration:.35},4.9)
+  .to("#sun",{scale:4,duration:.9,ease:"power4.in"},5)
+  .to(".bar",{opacity:0,duration:.3},5);
+window.__timelines["main"] = tl;
+tl.seek(0);
+</script>
+</body>
+</html>
