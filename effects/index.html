@@ -1,0 +1,1332 @@
+<!doctype html>
+<html lang="ms"><head><meta charset="UTF-8"><meta name="viewport" content="width=1920, height=1080">
+<script src="gsap.min.js"></script><style>@font-face{font-family:Bricolage;src:url(display.woff2) format("woff2");font-weight:200 800}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body,#root{width:1920px;height:1080px;overflow:hidden;background:#1a1033}
+#root{position:relative;font-family:Bricolage}
+.camera-shake-frame{position:absolute;inset:0;overflow:hidden}.camera-shake-rig{position:absolute;inset:0;transform-style:preserve-3d}
+.sky{position:absolute;inset:0;background:linear-gradient(#0d3b36,#2f7a68 60%)}
+.sun{position:absolute;left:610px;top:290px;width:700px;height:700px;border-radius:50%;background:#ff7a3d}
+.sea{position:absolute;left:0;right:0;top:660px;bottom:0;background:#0a2b28}
+#t1{position:absolute;left:0;right:0;top:420px;text-align:center;font:800 165px/1.2 Bricolage;letter-spacing:-.04em;color:#f6efdc}
+</style></head><body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="7.6" data-width="1920" data-height="1080">
+<div
+  class="hf-catalog-chromatic-aberration-wipe"
+  data-composition-variables='[
+    { "id": "direction", "type": "enum", "role": "motion", "label": "Direction", "description": "The direction the reveal travels; both scenes slide the same way and the wipe edge follows.", "default": "left", "options": [{ "value": "left", "label": "Left" }, { "value": "right", "label": "Right" }, { "value": "up", "label": "Up" }, { "value": "down", "label": "Down" }] },
+    { "id": "accent", "type": "enum", "role": "style", "label": "Accent", "description": "Colour family of the incoming scene&#39;s gradient.", "default": "blue", "options": [{ "value": "blue", "label": "Blue" }, { "value": "green", "label": "Green" }, { "value": "violet", "label": "Violet" }] },
+    { "id": "aberration", "type": "number", "role": "style", "label": "Aberration", "description": "Multiplies the red/cyan channel split: 0 removes it, 1 is the stock strength, 2 doubles the offset and saturates the flash.", "default": 1, "min": 0, "max": 2, "step": 0.1, "unit": "x" }
+  ]'
+>
+  <div class="scene from"><div class="camera-shake-frame"><div class="camera-shake-rig" id="rig">
+<div class="sky"></div><div class="sun"></div><div class="sea"></div><h1 id="t1">Gegaran kamera</h1></div></div></div>
+  <div class="scene to"><div
+  class="hf-catalog-rgb-glitch-text"
+  data-composition-variables='[
+    { "id": "text", "type": "string", "role": "content", "label": "Text", "description": "The word shown on all three stacked copies.", "default": "Glitch", "maxLength": 24 },
+    { "id": "intensity", "type": "enum", "role": "motion", "label": "Intensity", "description": "Scales the red and cyan offsets the timeline drives, so the split reads as a hairline or a hard tear.", "default": "standard", "options": [{ "value": "subtle", "label": "Subtle" }, { "value": "standard", "label": "Standard" }, { "value": "extreme", "label": "Extreme" }] },
+    { "id": "tone", "type": "enum", "role": "style", "label": "Tone", "description": "Colour of the solid copy the two ghosts split away from: ink for light frames, paper for dark ones, accent rides --brand.", "default": "paper", "options": [{ "value": "ink", "label": "Ink" }, { "value": "paper", "label": "Paper" }, { "value": "accent", "label": "Accent" }] }
+  ]'
+>
+  <span>Glitch</span><span>Glitch</span><strong>Glitch</strong>
+</div>
+
+<style>
+  .hf-catalog-rgb-glitch-text {
+    color: var(--hf-glitch-ink, #18181b);
+    font-family: Inter, system-ui, sans-serif;
+    font-weight: 900;
+    letter-spacing: -0.04em;
+  }
+  .hf-catalog-rgb-glitch-text {
+    position: relative;
+    width: 420px;
+    height: 82px;
+    font-size: 72px;
+    line-height: 1;
+  }
+  .hf-catalog-rgb-glitch-text span,
+  .hf-catalog-rgb-glitch-text strong {
+    position: absolute;
+    inset: 0;
+  }
+  .hf-catalog-rgb-glitch-text span:first-child {
+    color: #ef4444;
+    transform: translateX(calc(var(--hf-glitch-red, 0px) * var(--hf-glitch-reach, 1)));
+  }
+  .hf-catalog-rgb-glitch-text span:nth-child(2) {
+    color: #22d3ee;
+    transform: translateX(calc(var(--hf-glitch-blue, 0px) * var(--hf-glitch-reach, 1)));
+  }
+  .hf-catalog-rgb-glitch-text strong {
+    color: var(--hf-glitch-ink, #18181b);
+  }
+</style>
+
+<script>
+  (function () {
+    "use strict";
+
+    var vars =
+      window.__hyperframes && window.__hyperframes.getVariables
+        ? window.__hyperframes.getVariables()
+        : {};
+
+    // Unrecognised overrides return to their declared defaults.
+    var reaches = { subtle: 0.5, standard: 1, extreme: 2.25 };
+    var tones = {
+      ink: "#18181b",
+      paper: "#fafafa",
+      accent: "var(--brand, #34d399)",
+    };
+
+    function pick(table, value, fallback) {
+      return Object.prototype.hasOwnProperty.call(table, value) ? value : fallback;
+    }
+
+    var reach = reaches[pick(reaches, vars.intensity, "standard")];
+    var tone = tones[pick(tones, vars.tone, "paper")];
+    var text =
+      typeof vars.text === "string" && vars.text.trim() !== "" ? vars.text.trim() : "Glitch";
+
+    var roots = document.querySelectorAll(".hf-catalog-rgb-glitch-text");
+    for (var i = 0; i < roots.length; i += 1) {
+      roots[i].style.setProperty("--hf-glitch-reach", String(reach));
+      roots[i].style.setProperty("--hf-glitch-ink", tone);
+      var copies = roots[i].querySelectorAll("span, strong");
+      for (var j = 0; j < copies.length; j += 1) {
+        copies[j].textContent = text;
+      }
+    }
+  })();
+</script></div>
+  <div class="fx"></div>
+  <div class="rgb"></div>
+</div>
+
+<style>
+  .hf-catalog-chromatic-aberration-wipe {
+    --hf-accent: #2563eb;
+    --hf-ink: #111827;
+    --hf-muted: #6b7280;
+    --hf-surface: #ffffff;
+    color: var(--hf-ink);
+    font-family: Inter, system-ui, sans-serif;
+  }
+  .hf-catalog-chromatic-aberration-wipe {
+    position: relative;
+    width: 760px;
+    height: 428px;
+    overflow: hidden;
+    border-radius: 30px;
+    background: #111827;
+    box-shadow: 0 28px 80px rgba(15, 23, 42, 0.2);
+  }
+  .hf-catalog-chromatic-aberration-wipe .scene {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-weight: 900;
+    font-size: 58px;
+    letter-spacing: -0.05em;
+    color: #fff;
+  }
+  .hf-catalog-chromatic-aberration-wipe .from {
+    background: linear-gradient(135deg, #111827, #374151);
+    transform: translate(
+        calc(var(--hf-from-x, 0px) * var(--hf-wipe-ax, 1)),
+        calc(var(--hf-from-y, 0px) + var(--hf-from-x, 0px) * var(--hf-wipe-ay, 0))
+      )
+      scale(var(--hf-from-scale, 1));
+    filter: blur(var(--hf-from-blur, 0px));
+  }
+  .hf-catalog-chromatic-aberration-wipe .to {
+    background: linear-gradient(135deg, var(--hf-scene-a, #2563eb), var(--hf-scene-b, #7c3aed));
+    transform: translate(
+        calc(var(--hf-to-x, 0px) * var(--hf-wipe-ax, 1)),
+        calc(var(--hf-to-y, 0px) + var(--hf-to-x, 0px) * var(--hf-wipe-ay, 0))
+      )
+      scale(var(--hf-to-scale, 1));
+    clip-path: inset(
+      calc(var(--hf-clip-top, 0%) + var(--hf-clip-right, 100%) * var(--hf-wipe-t, 0))
+        calc(var(--hf-clip-right, 100%) * var(--hf-wipe-r, 1))
+        calc(var(--hf-clip-bottom, 0%) + var(--hf-clip-right, 100%) * var(--hf-wipe-b, 0))
+        calc(var(--hf-clip-left, 0%) + var(--hf-clip-right, 100%) * var(--hf-wipe-l, 0))
+    );
+  }
+  .hf-catalog-chromatic-aberration-wipe .fx {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.75), transparent);
+    mix-blend-mode: screen;
+    transform: translateX(var(--hf-fx-x, -110%));
+  }
+  .hf-catalog-chromatic-aberration-wipe .rgb {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: calc(var(--hf-rgb-opacity, 0) * var(--hf-rgb-strength, 1));
+    background: linear-gradient(
+      90deg,
+      rgba(239, 68, 68, 0.35),
+      transparent,
+      rgba(34, 211, 238, 0.35)
+    );
+    transform: translateX(calc(var(--hf-rgb-x, 0px) * var(--hf-rgb-strength, 1)));
+  }
+</style>
+
+<script>
+  (function () {
+    "use strict";
+
+    var vars =
+      window.__hyperframes && window.__hyperframes.getVariables
+        ? window.__hyperframes.getVariables()
+        : {};
+
+    // Unrecognised overrides return to their declared defaults.
+    var directions = {
+      left: { ax: "1", ay: "0", t: "0", r: "1", b: "0", l: "0" },
+      right: { ax: "-1", ay: "0", t: "0", r: "0", b: "0", l: "1" },
+      up: { ax: "0", ay: "1", t: "1", r: "0", b: "0", l: "0" },
+      down: { ax: "0", ay: "-1", t: "0", r: "0", b: "1", l: "0" },
+    };
+    var accents = {
+      blue: ["#2563eb", "#7c3aed"],
+      green: ["#047857", "#34d399"],
+      violet: ["#6d28d9", "#a78bfa"],
+    };
+
+    function pick(table, value, fallback) {
+      return Object.prototype.hasOwnProperty.call(table, value) ? value : fallback;
+    }
+
+    var direction = directions[pick(directions, vars.direction, "left")];
+    var accent = accents[pick(accents, vars.accent, "blue")];
+
+    var raw = typeof vars.aberration === "string" ? parseFloat(vars.aberration) : vars.aberration;
+    var aberration = typeof raw === "number" && isFinite(raw) ? Math.min(2, Math.max(0, raw)) : 1;
+
+    var roots = document.querySelectorAll(".hf-catalog-chromatic-aberration-wipe");
+    for (var i = 0; i < roots.length; i += 1) {
+      roots[i].style.setProperty("--hf-wipe-ax", direction.ax);
+      roots[i].style.setProperty("--hf-wipe-ay", direction.ay);
+      roots[i].style.setProperty("--hf-wipe-t", direction.t);
+      roots[i].style.setProperty("--hf-wipe-r", direction.r);
+      roots[i].style.setProperty("--hf-wipe-b", direction.b);
+      roots[i].style.setProperty("--hf-wipe-l", direction.l);
+      roots[i].style.setProperty("--hf-scene-a", accent[0]);
+      roots[i].style.setProperty("--hf-scene-b", accent[1]);
+      roots[i].style.setProperty("--hf-rgb-strength", String(aberration));
+    }
+  })();
+</script>
+<style>#root .hf-catalog-chromatic-aberration-wipe{position:absolute;inset:0;width:1920px;height:1080px;border-radius:0;box-shadow:none;font-family:Bricolage}
+#root .hf-catalog-chromatic-aberration-wipe .scene{letter-spacing:-.04em}
+#root .hf-catalog-chromatic-aberration-wipe .to{background:#1a1033}
+#root .hf-catalog-rgb-glitch-text{width:900px;height:320px;font:800 300px/1 Bricolage;text-align:center}
+#whip{position:absolute;inset:0}#s3{position:absolute;inset:0;visibility:hidden}</style>
+<div id="s3"><div style="position:absolute;inset:0;background:#ff7a3d;color:#0d3b36;font:800 210px/1 Bricolage;letter-spacing:-.04em;display:grid;place-items:center">Whip pan</div></div>
+<div id="whip" data-composition-id="whip-pan-cut" data-composition-src="compositions/demo-whip-pan.html" data-start="4.6" data-duration="1.2" data-track-index="1"></div>
+<div
+  id="hf-vignette" data-layout-allow-occlusion
+  style="
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 90;
+  "
+></div>
+
+<style>
+  #hf-vignette {
+    background: radial-gradient(
+      var(--vignette-shape, ellipse) at center,
+      transparent var(--vignette-size, 45%),
+      var(--vignette-color, rgba(0, 0, 0, 0.7)) var(--vignette-edge, 100%)
+    );
+  }
+</style>
+<div
+  id="grain-overlay"
+  style="
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 100;
+  "
+>
+  <div class="grain-texture"></div>
+</div>
+
+<style>
+  @keyframes hf-grain-noise {
+    0%,
+    100% {
+      transform: translate(0, 0);
+    }
+    10% {
+      transform: translate(-5%, -5%);
+    }
+    20% {
+      transform: translate(-10%, 5%);
+    }
+    30% {
+      transform: translate(5%, -10%);
+    }
+    40% {
+      transform: translate(-5%, 15%);
+    }
+    50% {
+      transform: translate(-10%, 5%);
+    }
+    60% {
+      transform: translate(15%, 0);
+    }
+    70% {
+      transform: translate(0, 10%);
+    }
+    80% {
+      transform: translate(-15%, 0);
+    }
+    90% {
+      transform: translate(10%, 5%);
+    }
+  }
+
+  #grain-overlay .grain-texture {
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+    opacity: 0.15;
+    animation: hf-grain-noise 0.5s steps(1) infinite;
+  }
+</style>
+</div>
+<script>
+  (function () {
+    /* SHUTTER_SNIPPET_START */
+    if (!window._hfMbUid) window._hfMbUid = 0;
+    if (!window._hfMbAttached) window._hfMbAttached = new WeakSet();
+    if (!window._hfMbSkipped) window._hfMbSkipped = new WeakSet();
+    if (!window._hfMbProxies) window._hfMbProxies = new WeakSet();
+    if (!window._hfMbTimeline) window._hfMbTimeline = new WeakMap();
+    if (!window._hfMbWarned) window._hfMbWarned = new WeakSet();
+
+    // The declarative form. A copy of a target must not carry it, or the copy is swept
+    // as a target of its own; the group's own marker is `data-hf-motion-blur-group`.
+    var SWEEP_ATTR = "data-hf-motion-blur";
+    // About eight seconds. Long enough for an asynchronously mounted sub-composition, short
+    // enough that a page with a genuine mistake in it reports before anyone stops watching.
+    var POLL_MS = 32;
+    var POLL_TICKS = 250;
+    var SWEEP_SELECTOR = "[" + SWEEP_ATTR + "]";
+    var OPTION_KEYS = ["shutterAngle", "shutterPhase", "samplesPerFrame", "fps", "sharp"];
+
+    // A copy is a deep clone, so the attribute rides along on the root AND on every marked
+    // descendant. Any one left behind is swept as a target of its own, which clones again.
+    var COPY_STRIP = [SWEEP_ATTR, "data-composition-id", "data-fps"];
+
+    // sharp 0 hides a moving target through this marker rather than its own visibility,
+    // which the author's timeline (autoAlpha) may be writing too.
+    var HIDE_ATTR = "data-hf-motion-blur-hiding";
+
+    function installHideRule() {
+      if (document.getElementById("hf-mb-hide")) return;
+      var rule = document.createElement("style");
+      rule.id = "hf-mb-hide";
+      rule.textContent = "[" + HIDE_ATTR + "]{visibility:hidden!important}";
+      (document.head || document.documentElement).appendChild(rule);
+    }
+
+    function stripAttrs(el) {
+      for (var a = 0; a < COPY_STRIP.length; a++) el.removeAttribute(COPY_STRIP[a]);
+    }
+
+    function stripCopyAttrs(root) {
+      stripAttrs(root);
+      var inner = root.querySelectorAll("[" + COPY_STRIP.join("],[") + "]");
+      for (var i = 0; i < inner.length; i++) stripAttrs(inner[i]);
+    }
+
+    // Shutter length is measured in frames, so the snippet must know the composition
+    // frame rate: explicit option, else the target's OWN root, else the first root in
+    // the document, else 30. The target's root is what makes two compositions on one
+    // page read their own data-fps instead of sharing the first one written.
+    function resolveFps(optionFps, target) {
+      var explicit = Number(optionFps);
+      if (explicit > 0) return explicit;
+
+      var scoped = target ? target.closest("[data-composition-id][data-fps]") : null;
+      var root = scoped || document.querySelector("[data-composition-id][data-fps]");
+      var rootFps = root ? Number(root.getAttribute("data-fps")) : 0;
+      if (rootFps > 0) return rootFps;
+
+      return 30;
+    }
+
+    function numOption(value, fallback) {
+      return value !== undefined ? Number(value) : fallback;
+    }
+
+    // A resolved `transform` is either "none", a 2D matrix(a,b,c,d,e,f) or a 3D
+    // matrix3d of 16. Splitting the numbers into the linear part and the
+    // translation is what lets the deadband below use a pixel tolerance on the
+    // one and an angle/ratio tolerance on the other.
+    function parseTransform(value) {
+      if (!value || value === "none") return { linear: [1, 0, 0, 1], translate: [0, 0, 0] };
+      var nums = value
+        .slice(value.indexOf("(") + 1, -1)
+        .split(",")
+        .map(parseFloat);
+      if (nums.length === 16) {
+        return {
+          linear: [
+            nums[0],
+            nums[1],
+            nums[2],
+            nums[4],
+            nums[5],
+            nums[6],
+            nums[8],
+            nums[9],
+            nums[10],
+            nums[3],
+            nums[7],
+            nums[11],
+            nums[15],
+          ],
+          translate: [nums[12], nums[13], nums[14]],
+        };
+      }
+      return {
+        linear: [nums[0], nums[1], nums[2], nums[3]],
+        translate: [nums[4], nums[5], 0],
+      };
+    }
+
+    // Deadband: half a pixel of travel, a thousandth of a unit of linear change,
+    // about 0.06 degrees or 0.1% of scale. Below it the average is the source.
+    // The 2D and 3D forms have different arities, so a change of form counts as
+    // movement rather than being compared component by component.
+    function differs(a, b) {
+      if (a.linear.length !== b.linear.length) return true;
+      for (var i = 0; i < a.linear.length; i++) {
+        if (Math.abs(a.linear[i] - b.linear[i]) > 0.001) return true;
+      }
+      for (var j = 0; j < 3; j++) {
+        if (Math.abs(a.translate[j] - b.translate[j]) > 0.5) return true;
+      }
+      return false;
+    }
+
+    window.attachMotionBlur = function (selector, tl, opts) {
+      opts = opts || {};
+      var shutterAngle = numOption(opts.shutterAngle, 720);
+      var shutterPhase = numOption(opts.shutterPhase, -360);
+      var requestedSamples = numOption(opts.samplesPerFrame, 16);
+      var sharp = opts.sharp !== 0;
+      if (!sharp) installHideRule();
+      var samples = Number.isFinite(requestedSamples)
+        ? Math.max(2, Math.min(64, Math.round(requestedSamples)))
+        : 16;
+      var items = Array.isArray(selector) ? selector : [selector];
+      var targets = items.reduce(function (acc, s) {
+        if (typeof s === "string") {
+          document.querySelectorAll(s).forEach(function (el) {
+            acc.push(el);
+          });
+        } else if (s instanceof Element) {
+          acc.push(s);
+        }
+        return acc;
+      }, []);
+
+      // `samples` counts sub-intervals of the shutter window, so there is one copy at
+      // every interval boundary — both ends of the window included — and each carries
+      // 1/samples of the source. That is what the reference export shows: the outermost
+      // copy sits exactly one frame away from the frame time, not half a step short.
+      var copies = samples + 1;
+      var alpha = String(1 / samples);
+
+      // A copy loses the `#id` rules that styled the original, so it carries its resolved style inline
+      // (enumerated: Chrome returns "" for a computed cssText). Visibility is not frozen: the root
+      // follows the group each frame, so a target hidden at attach still smears.
+      function resolvedStyles(source, out, parentVisibility) {
+        var cs = getComputedStyle(source);
+        var text = "";
+        for (var i = 0; i < cs.length; i++) {
+          var value = cs.getPropertyValue(cs[i]);
+          var inherited = parentVisibility === undefined || value === parentVisibility;
+          if (cs[i] === "visibility" && inherited) continue;
+          text += cs[i] + ":" + value + ";";
+        }
+        // A copy is a still of one instant. Left live, an inherited transition or
+        // keyframe animation would carry it somewhere the timeline never sampled.
+        out.push(text + "transition:none;animation:none;");
+        for (var c = 0; c < source.children.length; c++) {
+          resolvedStyles(source.children[c], out, cs.getPropertyValue("visibility"));
+        }
+        return out;
+      }
+
+      function paintResolvedStyles(copy, styles, cursor) {
+        copy.style.cssText = styles[cursor.i++];
+        for (var c = 0; c < copy.children.length; c++) {
+          paintResolvedStyles(copy.children[c], styles, cursor);
+        }
+      }
+
+      // Perspective applies to a parent's children only, and a copy is a grandchild.
+      // Sharing the parent's 3D context would need preserve-3d on the group, which
+      // mix-blend-mode flattens, so each copy carries the perspective itself. See the
+      // header for what that does to the vanishing point.
+      function parentPerspective(el) {
+        var value = el.parentNode ? getComputedStyle(el.parentNode).perspective : "none";
+        return value && value !== "none" ? "perspective(" + value + ") " : "";
+      }
+
+      function attachOne(el) {
+        var group = document.createElement("div");
+        group.setAttribute("data-hf-motion-blur-group", "hf-mb-" + window._hfMbUid++);
+        group.style.cssText =
+          "position:absolute;left:0;top:0;width:0;height:0;isolation:isolate;pointer-events:none;display:none;";
+
+        var clones = [];
+        for (var k = 0; k < copies; k++) {
+          var clone = el.cloneNode(true);
+          clone.removeAttribute("id");
+          stripCopyAttrs(clone);
+          clones.push(clone);
+          group.appendChild(clone);
+        }
+        var s = {
+          el: el,
+          group: group,
+          clones: clones,
+          samples: [],
+          perspective: "",
+          watch: null,
+        };
+
+        // Resolved styles and the parent's perspective are px once read, so a
+        // container-relative element needs them again when its box changes. Per frame
+        // that would walk the whole subtree once per copy; on resize it costs nothing
+        // on a fixed-size render and keeps a live preview honest.
+        function snapshot() {
+          // Read a target hidden right now (an autoAlpha entrance) as shown, so a descendant
+          // hidden by its own rule still differs from it; the inline value goes back exactly.
+          var hidden = getComputedStyle(el).visibility !== "visible";
+          var inline = el.style.getPropertyValue("visibility");
+          var priority = el.style.getPropertyPriority("visibility");
+          if (hidden) el.style.setProperty("visibility", "visible", "important");
+          var styles;
+          try {
+            styles = resolvedStyles(el, []);
+          } finally {
+            if (hidden) el.style.setProperty("visibility", inline, priority);
+          }
+          s.perspective = parentPerspective(el);
+          for (var c = 0; c < clones.length; c++) {
+            paintResolvedStyles(clones[c], styles, { i: 0 });
+            clones[c].style.position = "absolute";
+            clones[c].style.margin = "0";
+            clones[c].style.opacity = alpha;
+            clones[c].style.mixBlendMode = "plus-lighter";
+          }
+        }
+
+        // Snapshot BEFORE the group enters the page, so a throw in the style walk leaves
+        // nothing behind: the record the rollback needs does not exist until it returns.
+        snapshot();
+        el.parentNode.insertBefore(group, el);
+        if (typeof ResizeObserver === "function") {
+          s.watch = new ResizeObserver(snapshot);
+          s.watch.observe(el);
+        }
+        return s;
+      }
+
+      var state = [];
+      // Every element this call marked. A throw inside `attachOne` never returns its
+      // record, so `state` alone cannot give the marks back.
+      var claimed = [];
+      try {
+        for (var q = 0; q < targets.length; q++) {
+          var candidate = targets[q];
+          // One group per element, whether a second call names it or one call names it
+          // twice: a second set of copies over the first would double the ink. Marked
+          // BEFORE the copies go in: inserting them runs custom-element reactions
+          // synchronously, and one that registers a timeline re-enters the write trap.
+          if (window._hfMbAttached.has(candidate)) continue;
+          window._hfMbAttached.add(candidate);
+          window._hfMbTimeline.set(candidate, tl);
+          claimed.push(candidate);
+          state.push(attachOne(candidate));
+        }
+      } catch (e) {
+        unmark(claimed);
+        discard(state);
+        throw e;
+      }
+      // Nothing to blur means nothing to seek: a tracker here would run the whole sample
+      // loop every frame over an empty set.
+      if (state.length === 0) return;
+
+      // One seek loop drives the whole call, so the window is ONE length, and it belongs
+      // to the composition of an element this call actually attached.
+      var fps = resolveFps(opts.fps, state[0].el);
+      for (var d = 1; d < state.length; d++) {
+        if (resolveFps(opts.fps, state[d].el) === fps) continue;
+        var line = "one call cannot blur compositions at different frame rates; using ";
+        console.warn("[motion-blur] " + line + fps, state[d].el);
+        break;
+      }
+
+      function readTransform(el) {
+        var cs = getComputedStyle(el);
+        return {
+          css: cs.transform,
+          origin: cs.transformOrigin,
+          opacity: cs.opacity,
+          visibility: cs.visibility,
+          parsed: parseTransform(cs.transform),
+        };
+      }
+
+      var scheduled = false;
+
+      function applyShutter() {
+        var shutterTime = shutterAngle / 360 / fps;
+        if (!(shutterTime > 0)) {
+          state.forEach(function (s) {
+            s.group.style.display = "none";
+          });
+          return;
+        }
+
+        var t0 = tl.time();
+        var duration = tl.duration();
+        var windowStart = t0 + shutterPhase / 360 / fps;
+
+        // Sample the real trajectory: seek to each sub-frame time with events
+        // suppressed (so no tween callbacks, including this tracker's, fire),
+        // read the resolved transform, then restore the frame time.
+        try {
+          for (var k = 0; k < copies; k++) {
+            var tk = windowStart + (k / samples) * shutterTime;
+            tl.time(Math.min(duration, Math.max(0, tk)), true);
+            state.forEach(function (s) {
+              s.samples[k] = readTransform(s.el);
+            });
+          }
+        } finally {
+          tl.time(t0, true);
+        }
+
+        state.forEach(function (s) {
+          // Read the element as the timeline left it: the marker is this snippet's own.
+          if (!sharp) s.el.removeAttribute(HIDE_ATTR);
+          var current = readTransform(s.el);
+          var moved = false;
+          for (var i = 0; i < copies; i++) {
+            if (differs(s.samples[i].parsed, current.parsed)) {
+              moved = true;
+              break;
+            }
+          }
+          if (!moved) {
+            s.group.style.display = "none";
+            return;
+          }
+
+          // The copies are absolutely positioned inside the group, and the group sits at
+          // the origin of the element's own containing block, so the element's offset box
+          // places them. Re-read every frame: a beat is free to move the box itself.
+          var left = s.el.offsetLeft + "px";
+          var top = s.el.offsetTop + "px";
+          var width = s.el.offsetWidth + "px";
+          var height = s.el.offsetHeight + "px";
+          for (var j = 0; j < copies; j++) {
+            var clone = s.clones[j];
+            clone.style.left = left;
+            clone.style.top = top;
+            clone.style.width = width;
+            clone.style.height = height;
+            clone.style.transformOrigin = s.samples[j].origin;
+            clone.style.transform =
+              s.perspective + (s.samples[j].css === "none" ? "" : s.samples[j].css);
+          }
+          // The copies are the element's own ink, so they carry its opacity and visibility:
+          // a beat that moves and fades at once would otherwise leave a full-strength
+          // smear behind a vanishing element. It rides the group, not the copies, whose
+          // own opacity is the 1/N shutter weight.
+          s.group.style.opacity = current.opacity;
+          // Set only where the element differs from its parent: an explicit value would
+          // outlive an ancestor that hides later, like a clip that has ended.
+          var shared = getComputedStyle(s.el.parentNode).visibility;
+          s.group.style.visibility = current.visibility === shared ? "" : current.visibility;
+          s.group.style.display = "";
+          if (!sharp) s.el.setAttribute(HIDE_ATTR, "");
+        });
+      }
+
+      // tl.eventCallback("onUpdate") is unavailable under the HyperFrames runtime proxy, so a
+      // tracker tween's onUpdate fires on every seek. Sampling is deferred to a microtask:
+      // seeking GSAP from inside its own render reads stale tween state, while the microtask
+      // runs after the seek returns and before the frame is captured or painted.
+      var _proxy = { t: 0 };
+      try {
+        tl.to(
+          _proxy,
+          {
+            t: 1,
+            duration: Math.max(tl.duration(), 0.1),
+            ease: "none",
+            onUpdate: function () {
+              if (scheduled) return;
+              scheduled = true;
+              Promise.resolve().then(function () {
+                scheduled = false;
+                applyShutter();
+              });
+            },
+          },
+          0,
+        );
+      } catch (e) {
+        unmark(claimed);
+        discard(state);
+        throw e;
+      }
+    };
+
+    // An empty attribute means defaults; anything else is a JSON options object. A value that
+    // is not an options object is skipped loudly rather than read as defaults, because a typo
+    // in it would otherwise render as a silently unblurred element.
+    function sweepOptions(el) {
+      var text = (el.getAttribute(SWEEP_ATTR) || "").trim();
+      if (text === "") return {};
+      var parsed = null;
+      try {
+        parsed = JSON.parse(text);
+      } catch (e) {
+        return refuse(el, "is not JSON: " + text);
+      }
+      // `null`, a number and a string all parse. None of them is a set of options.
+      if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+        return refuse(el, "is not a JSON object: " + text);
+      }
+      var bad = unknownKey(parsed);
+      if (bad !== null) return refuse(el, "names no such option: " + bad);
+      var wrong = nonNumber(parsed);
+      if (wrong !== null) return refuse(el, "needs a number for " + wrong);
+      if (parsed.sharp !== undefined && parsed.sharp !== 0 && parsed.sharp !== 1) {
+        return refuse(el, "needs 0 or 1 for sharp");
+      }
+      return parsed;
+    }
+
+    // A misspelled key is the likeliest typo in a JSON object, and reading it as
+    // defaults is the silent no-op this attribute exists to remove.
+    function unknownKey(parsed) {
+      for (var key in parsed) {
+        if (OPTION_KEYS.indexOf(key) < 0) return key;
+      }
+      return null;
+    }
+
+    // A key with a value the shutter cannot use is the same silent no-op as a key it does
+    // not know: a non-numeric angle hides the smear, a non-numeric phase parks every copy
+    // at the timeline's start. JSON gives real numbers, so anything else is a typo.
+    function nonNumber(parsed) {
+      for (var i = 0; i < OPTION_KEYS.length; i++) {
+        var held = parsed[OPTION_KEYS[i]];
+        if (held === undefined) continue;
+        if (typeof held !== "number" || !Number.isFinite(held)) return OPTION_KEYS[i];
+      }
+      return null;
+    }
+
+    // A throw partway through an attach leaves an element blurred by nothing, so the copies
+    // go too, along with the observer that would otherwise keep walking a detached subtree
+    // on every resize of an element nothing blurs.
+    // The mark is what a second trigger reads, so it is the first thing to give back.
+    function unmark(els) {
+      for (var i = 0; i < els.length; i++) {
+        window._hfMbAttached.delete(els[i]);
+        window._hfMbTimeline.delete(els[i]);
+      }
+    }
+
+    function discard(state) {
+      for (var i = 0; i < state.length; i++) {
+        var s = state[i];
+        if (s.watch !== null) s.watch.disconnect();
+        if (s.group.parentNode !== null) s.group.parentNode.removeChild(s.group);
+      }
+    }
+
+    function refuse(el, why) {
+      window._hfMbSkipped.add(el);
+      console.warn("[motion-blur] " + SWEEP_ATTR + " " + why, el);
+      return null;
+    }
+
+    // An element belongs to the nearest composition above it, so a sub-composition's
+    // targets follow that sub-composition's own timeline.
+    function compositionOf(el) {
+      var host = el.closest("[data-composition-id]");
+      return host ? host.getAttribute("data-composition-id") : null;
+    }
+
+    // Anything else registered on the container is somebody else's bookkeeping: a
+    // timeline is the thing this snippet can seek and extend.
+    function isTimeline(value) {
+      return !!value && typeof value.time === "function" && typeof value.to === "function";
+    }
+
+    // Attached, or skipped as unparseable. Both are terminal, so a later trigger must not
+    // report or attach the element twice.
+    function handled(el) {
+      return window._hfMbAttached.has(el) || window._hfMbSkipped.has(el);
+    }
+
+    // The timeline registered for an element's own composition, or null. Read from the
+    // registry rather than taken from whoever wrote it, so every trigger agrees.
+    function timelineFor(el) {
+      var id = compositionOf(el);
+      if (id === null) return null;
+      var registry = window.__timelines;
+      var found = registry ? registry[id] : null;
+      return isTimeline(found) ? found : null;
+    }
+
+    // A marked element whose parent is not an Element has no target above it: the parent
+    // of a root is the Document, which has no `closest`.
+    function nestedInTarget(el) {
+      var parent = el.parentNode;
+      if (parent === null || typeof parent.closest !== "function") return false;
+      return parent.closest(SWEEP_SELECTOR) !== null;
+    }
+
+    // One owner of attaching one element. Answers whether the element still needs a trigger.
+    function claim(el) {
+      var tl = timelineFor(el);
+      if (handled(el)) {
+        var owner = window._hfMbTimeline.get(el);
+        // Re-registering a key with a DIFFERENT timeline leaves the copies driven by the one
+        // nobody seeks, which renders sharp and says nothing. Report it rather than guess.
+        var changed = tl !== null && owner !== undefined && owner !== tl;
+        if (changed && !window._hfMbWarned.has(el)) {
+          window._hfMbWarned.add(el);
+          console.warn(
+            "[motion-blur] a second timeline registered for this element; the copies still follow the first",
+            el,
+          );
+        }
+        return true;
+      }
+      // Its group would be inserted into the live outer element, so the outer target's
+      // style replay would walk a subtree its cursor no longer matches.
+      if (nestedInTarget(el)) {
+        refuse(el, "cannot blur a target inside another target; blur one of them");
+        return true;
+      }
+      var opts = sweepOptions(el);
+      if (opts === null) return true;
+      if (tl === null) return false;
+      window.attachMotionBlur(el, tl, opts);
+      return true;
+    }
+
+    // Returns the elements still waiting for their composition to register a timeline.
+    // The trap below runs this INSIDE the author's registration statement, so one bad
+    // target must not abort the rest of their composition script.
+    function sweep() {
+      var pending = [];
+      document.querySelectorAll(SWEEP_SELECTOR).forEach(function (el) {
+        try {
+          if (!claim(el)) pending.push(el);
+        } catch (e) {
+          window._hfMbSkipped.add(el);
+          console.warn("[motion-blur] could not blur this element: " + e, el);
+        }
+      });
+      return pending;
+    }
+
+    // Registering a timeline is the moment the author has finished building it, so trapping
+    // the write attaches before the renderer captures a frame. A microtask would be too
+    // early: it runs before the next `<script>` tag.
+    function registrationProxy(container) {
+      var proxy = new Proxy(container, {
+        set: function (target, key, value) {
+          target[key] = value;
+          if (typeof key === "string") sweep();
+          return true;
+        },
+      });
+      window._hfMbProxies.add(proxy);
+      return proxy;
+    }
+
+    function hookRegistration() {
+      var held = window.__timelines;
+      Object.defineProperty(window, "__timelines", {
+        configurable: true,
+        enumerable: true,
+        get: function () {
+          return held;
+        },
+        set: function (value) {
+          var container = !!value && typeof value === "object";
+          var fresh = container && !window._hfMbProxies.has(value);
+          held = fresh ? registrationProxy(value) : value;
+          if (fresh) sweep();
+        },
+      });
+      // A container assigned before this snippet ran is replayed through the setter, so a
+      // timeline already registered on it is swept too.
+      if (held !== undefined) window.__timelines = held;
+    }
+
+    // The trap above cannot see every registration: the runtime owns the registry object,
+    // wraps it per sub-composition, and mounts nested compositions asynchronously. So the
+    // registry is also POLLED, which needs no cooperation from whoever writes it.
+    function poll(ticks) {
+      var pending = sweep();
+      // The WHOLE budget, every time. Stopping the first tick nothing is pending kills the
+      // poll one tick into an ordinary page, which is before a late composition arrives.
+      if (ticks > 0) {
+        setTimeout(function () {
+          poll(ticks - 1);
+        }, POLL_MS);
+        return;
+      }
+      if (pending.length === 0) return;
+      var count = pending.length + " element(s) carry " + SWEEP_ATTR;
+      console.warn(
+        "[motion-blur] " + count + ", and no composition registered a timeline for them",
+        pending,
+      );
+    }
+
+    if (!window._hfMbHooked) {
+      window._hfMbHooked = true;
+      hookRegistration();
+      poll(POLL_TICKS);
+    }
+    /* SHUTTER_SNIPPET_END */
+  })();
+</script>
+<script>
+(function () {
+        window.__timelines = window.__timelines || {};
+
+        var RAD = Math.PI / 180;
+
+        /* ---- the nine profiles ------------------------------------------
+           rot[octave] = [ [ampXdeg, freqHz], [ampY, freq], [ampZ, freq] ]
+           null = the preset has no channel on that axis for that octave.
+           `lens` selects the focal length used for the screen projection.
+
+           The optical truth in this table: wide-angle carries 12 deg on X
+           where telephoto carries 4 deg, because a long lens magnifies
+           angular jitter - amplitude scales inversely with focal length.
+           Keep the 3x ratio; it is the whole reason there are lens variants.
+        ------------------------------------------------------------------ */
+        var CS_PROFILES = {
+          "handheld-normal-mild": {
+            lens: "normal",
+            rot: [
+              [[7, 0.15], [5, 0.1], null],
+              [[4, 0.8], [2, 0.75], null],
+              [[1, 1.2], [0.8, 1.5], null],
+            ],
+          },
+          "handheld-normal-strong": {
+            lens: "normal",
+            rot: [
+              [[10, 0.4], [10, 0.06], null],
+              [[5, 1.44], [3, 0.73], null],
+              [[3, 2.49], [1, 2.0], null],
+            ],
+          },
+          "handheld-normal-extreme": {
+            lens: "normal",
+            rot: [
+              [[15, 0.2], [7, 0.25], null],
+              [[5, 0.9], [3, 1.0], null],
+              [[2, 2.0], null, null],
+            ],
+          },
+          "handheld-wideangle-mild": {
+            lens: "wide",
+            rot: [
+              [[12, 0.15], [5, 0.1], null],
+              [[5, 0.6], [4, 0.45], null],
+              [[1, 1.5], [1, 1.2], null],
+            ],
+          },
+          "handheld-wideangle-strong": {
+            lens: "wide",
+            rot: [
+              [[17.46, 0.5], [5, 0.25], null],
+              [
+                [12.47, 0.94],
+                [4, 0.5],
+                [1, 0.4],
+              ],
+              [[4, 1.2], [2, 1.3], null],
+            ],
+          },
+          "handheld-tele-mild": {
+            lens: "tele",
+            rot: [
+              [[4, 0.2], [2, 0.15], null],
+              [[2, 0.4], [2, 0.5], null],
+              [[1, 0.7], [1, 0.6], null],
+            ],
+          },
+          "handheld-tele-strong": {
+            lens: "tele",
+            rot: [
+              [
+                [6.19, 0.39],
+                [4, 0.15],
+                [1, 0.1],
+              ],
+              [[1.84, 1.75], [0.5, 0.9], null],
+              [[2.3, 2.0], [0.5, 1.4], null],
+            ],
+          },
+          /* 6D Shake also carries POSITION channels (Unity world units, not
+             degrees). Every position channel is a "constant" (cosine) channel
+             except octave-2 Y, which is noise - that asymmetry is in the
+             measured data and is kept. */
+          "rig-6d-shake": {
+            lens: "normal",
+            rot: [
+              [
+                [0.09, 5.83],
+                [0.059, 1.8],
+                [0.017, 2.38],
+              ],
+              [
+                [0.14, 9.17],
+                [0.041, 11.35],
+                [0.009, 10.52],
+              ],
+              [
+                [0.15, 57.17],
+                [0.048, 54.17],
+                [0.016, 63.76],
+              ],
+            ],
+            pos: [
+              [
+                [0.011, 3.2, 1],
+                [0.059, 1.9, 1],
+                [0.021, 3.33, 1],
+              ],
+              [
+                [0.009, 7.7, 1],
+                [0.04, 9.1, 0],
+                [0.009, 9.22, 1],
+              ],
+              [
+                [0.002, 51.51, 1],
+                [0.05, 55.54, 1],
+                [0.017, 58.55, 1],
+              ],
+            ],
+          },
+          "rig-6d-wobble": {
+            lens: "normal",
+            rot: [
+              [
+                [0.987, 5.2],
+                [1.34, 5.39],
+                [2, 2.23],
+              ],
+              [
+                [0.73, 9.17],
+                [0.86, 11.35],
+                [0.51, 8.31],
+              ],
+              [
+                [0.78, 13.52],
+                [0.55, 27.66],
+                [0.28, 18.91],
+              ],
+            ],
+          },
+        };
+
+        /* Lens -> pinhole projection distance, in pixels.
+
+           Two constraints, and they have to be satisfied together:
+           1) SCALE. These amplitudes were authored against a camera with a
+              60 degree VERTICAL field of view, so the "normal" lens must
+              reproduce that framing or every profile comes out roughly twice
+              as violent as intended: D_normal = (H/2) / tan(30deg).
+           2) RATIO. 28 / 50 / 85mm are the standard wide / normal / tele
+              primes; D scales with focal length, so wide:tele is 1:3.04 -
+              the exact reciprocal of the 12deg:4deg amplitude ratio in the
+              profile table. That reciprocal is why all seven handheld presets
+              land within ~15% of the same on-screen displacement while still
+              looking like completely different lenses. */
+        var CS_LENS_MM = { wide: 28, normal: 50, tele: 85 };
+        var CS_REF_VFOV_DEG = 60;
+
+        /* Unity position channels are world units with no pixel equivalent.
+           240 px/unit is AUTHORED (it puts 6D Shake's buzz at a few pixels,
+           which is what an engine-vibration preset should look like). It is
+           the one number here that is not measured. */
+        var CS_UNIT_PX = 240;
+
+        /* Tilting the content plate is a stand-in for rotating the camera, and
+           it degenerates. The plate is a finite rectangle sitting AT the
+           projection distance, so tipping it drives its far corner backwards
+           by (half-diagonal * sin tilt); once that approaches D the corner
+           crosses the eye plane, the projection blows up, and NO amount of
+           overscan covers the frame - increasing the scale only pushes the
+           corner further behind the eye. It bites first on wide lenses, where
+           D is small and the plate is optically enormous.
+
+           So the tilt ceiling is derived, not picked: allow the corner to sink
+           at most a quarter of the way to the eye. 28mm gets ~6.8 deg, 50mm
+           ~12.3 deg, 85mm ~21.2 deg - wide lenses keystone least, which is
+           also what they look like. The FRAMING swing, which is what the
+           measured degrees actually encode, is never clamped: the shot still
+           moves by the full authored amount and only the world's keystone
+           stops growing. */
+        var CS_TILT_DEPTH_BUDGET = 0.25;
+
+        /* ---- deterministic 1-D value noise (original implementation) ------
+           Integer hash -> [0,1), smootherstep interpolation between lattice
+           points. Pure function of (x, seed): no state, no Math.random. */
+        function csHash(i, seed) {
+          var h = Math.imul(i | 0, 374761393) + Math.imul(seed | 0, 668265263);
+          h = (h ^ (h >>> 13)) >>> 0;
+          h = Math.imul(h, 1274126177) >>> 0;
+          return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+        }
+        function csNoise(x, seed) {
+          var i = Math.floor(x);
+          var f = x - i;
+          var u = f * f * f * (f * (f * 6 - 15) + 10);
+          return csHash(i, seed) * (1 - u) + csHash(i + 1, seed) * u;
+        }
+
+        /* One channel of one octave. `constant` picks the cosine form.
+           Each channel gets its own seed AND its own time offset: sharing
+           offsets correlates the axes and the shake collapses into a diagonal
+           line, which is the classic tell of fake handheld. */
+        function csChannel(amp, freq, t, seed, constant) {
+          var u = freq * t + seed * 7.13;
+          if (constant) return Math.cos(u * 2 * Math.PI) * amp * 0.5;
+          return (csNoise(u, seed) - 0.5) * amp;
+        }
+
+        function csSample(profile, t, intensity, freqScale) {
+          var rot = [0, 0, 0];
+          var pos = [0, 0, 0];
+          var o, a, ch;
+          for (o = 0; o < profile.rot.length; o++) {
+            for (a = 0; a < 3; a++) {
+              ch = profile.rot[o][a];
+              if (!ch) continue;
+              rot[a] += csChannel(ch[0] * intensity, ch[1] * freqScale, t, o * 3 + a, 0);
+            }
+          }
+          if (profile.pos) {
+            for (o = 0; o < profile.pos.length; o++) {
+              for (a = 0; a < 3; a++) {
+                ch = profile.pos[o][a];
+                if (!ch) continue;
+                pos[a] += csChannel(ch[0] * intensity, ch[1] * freqScale, t, 32 + o * 3 + a, ch[2]);
+              }
+            }
+          }
+          return { pitch: rot[0], yaw: rot[1], roll: rot[2], px: pos[0], py: pos[1], pz: pos[2] };
+        }
+
+        /* ---- the public helper ------------------------------------------
+           cameraShake(tl, target, opts)
+             profile   one of the nine ids
+             intensity amplitude multiplier (default 1)
+             frequency frequency multiplier (default 1)
+             rotation  false = translation only (gimbal-stabilised look)
+             duration  seconds of shake (default 6)
+             at        timeline position (default 0)
+             fps       sampling rate for the overscan solve (default 30)
+             overscan  force a scale instead of solving for one
+           Returns { distance, overscan, peakX, peakY, peakRoll }.
+        ------------------------------------------------------------------ */
+        window.cameraShake = function (tl, target, opts) {
+          opts = opts || {};
+          var el = typeof target === "string" ? document.querySelector(target) : target;
+          if (!el) return null;
+
+          var profile = CS_PROFILES[opts.profile] || CS_PROFILES["handheld-normal-mild"];
+          var intensity = opts.intensity === undefined ? 1 : Number(opts.intensity);
+          var freqScale = opts.frequency === undefined ? 1 : Number(opts.frequency);
+          var withRotation = opts.rotation !== false;
+          var dur = opts.duration === undefined ? 6 : Number(opts.duration);
+          var at = opts.at === undefined ? 0 : Number(opts.at);
+          var fps = opts.fps === undefined ? 30 : Number(opts.fps);
+
+          var box = el.getBoundingClientRect();
+          var W = box.width || el.offsetWidth || 1920;
+          var H = box.height || el.offsetHeight || 1080;
+          var D = (H / 2 / Math.tan((CS_REF_VFOV_DEG / 2) * RAD)) * (CS_LENS_MM[profile.lens] / 50);
+
+          // The frame (overflow-hidden parent) carries the lens perspective so
+          // that depth layers inside the rig parallax instead of sliding flat.
+          var frame = el.parentElement;
+          if (frame) frame.style.perspective = D + "px";
+
+          // Depth layers: compensate scale so a layer at z still fills frame.
+          var layers = el.querySelectorAll("[data-cs-z]");
+          for (var i = 0; i < layers.length; i++) {
+            var z = Number(layers[i].getAttribute("data-cs-z")) || 0;
+            layers[i].style.transform = "translateZ(" + z + "px) scale(" + (D - z) / D + ")";
+          }
+
+          var maxTiltDeg =
+            Math.asin(Math.min(0.9, (CS_TILT_DEPTH_BUDGET * D) / Math.sqrt((W * W + H * H) / 4))) /
+            RAD;
+          function clampTilt(deg) {
+            return Math.max(-maxTiltDeg, Math.min(maxTiltDeg, deg));
+          }
+
+          function state(t) {
+            var s = csSample(profile, t, intensity, freqScale);
+            // Pinhole projection: a camera rotation of theta about its nodal
+            // point shifts the projected image by D*tan(theta). That shift and
+            // the plate rotation together ARE the rotation-about-the-nodal-
+            // point decomposition - it is not double counting.
+            var x = -D * Math.tan(s.yaw * RAD) + s.px * CS_UNIT_PX;
+            var y = D * Math.tan(s.pitch * RAD) + s.py * CS_UNIT_PX;
+            return {
+              x: x,
+              y: y,
+              roll: withRotation ? clampTilt(s.roll) : 0,
+              pitch: withRotation ? clampTilt(s.pitch) : 0,
+              yaw: withRotation ? clampTilt(s.yaw) : 0,
+              dolly: 1 + (s.pz * CS_UNIT_PX) / D,
+            };
+          }
+
+          // Overscan. The shake is a closed form, so the scale that keeps the
+          // plate covering the frame is computed per frame and the worst kept.
+          // Per frame, not worst-of-each-axis: peak pitch and peak yaw do not
+          // land on the same frame, and combining their maxima would zoom in
+          // for a frame that never exists. Three terms:
+          //   translation - the plate must reach 2*|offset| further
+          //   roll        - a rolled W x H rect covers W x H at
+          //                 (W cos r + H sin r) / W (and the H twin)
+          //   keystone    - under perspective the edge that tips AWAY shrinks
+          //                 toward the projection centre. The lever arm is NOT
+          //                 the plate half-size: CSS projects about the FRAME's
+          //                 perspective-origin, so a plate that is translated
+          //                 AND tipped swings its far corner about a point
+          //                 |offset| further out. Using (H/2 + |y|) instead of
+          //                 H/2 is what makes this hold on the wide-angle
+          //                 profiles; the earlier H/2 form tore a corner off
+          //                 the frame at 28mm. Verified by DOM hit-test probe
+          //                 across all nine profiles at intensity 1, 2 and 3.
+          var maxX = 0,
+            maxY = 0,
+            maxRoll = 0,
+            overscan = 1;
+          for (var f = 0; f <= Math.ceil(dur * fps); f++) {
+            var st = state(f / fps);
+            maxX = Math.max(maxX, Math.abs(st.x));
+            maxY = Math.max(maxY, Math.abs(st.y));
+            maxRoll = Math.max(maxRoll, Math.abs(st.roll));
+            var rr = Math.abs(st.roll) * RAD;
+            var need =
+              (Math.max(
+                (W * Math.cos(rr) + H * Math.sin(rr)) / W,
+                (H * Math.cos(rr) + W * Math.sin(rr)) / H,
+              ) *
+                Math.max(1 + (2 * Math.abs(st.x)) / W, 1 + (2 * Math.abs(st.y)) / H) *
+                (1 +
+                  ((H / 2 + Math.abs(st.y)) / D) * Math.sin(Math.abs(st.pitch) * RAD) +
+                  ((W / 2 + Math.abs(st.x)) / D) * Math.sin(Math.abs(st.yaw) * RAD))) /
+              Math.max(0.5, st.dolly);
+            overscan = Math.max(overscan, need);
+          }
+          overscan = opts.overscan === undefined ? overscan * 1.02 : Number(opts.overscan);
+
+          function apply(t) {
+            var s = state(t);
+            gsap.set(el, {
+              x: s.x,
+              y: s.y,
+              rotation: s.roll,
+              rotationX: s.pitch,
+              rotationY: -s.yaw,
+              scale: overscan * s.dolly,
+            });
+          }
+
+          // Seek-safe driver: GSAP writes `t` on every render, including
+          // seek(), so the setter runs on every frame. An onUpdate callback
+          // would NOT - GSAP suppresses events on seek and the shake would
+          // freeze on frame 0.
+          var driver = {};
+          var value = 0;
+          Object.defineProperty(driver, "t", {
+            get: function () {
+              return value;
+            },
+            set: function (next) {
+              value = next;
+              apply(next);
+            },
+          });
+          apply(0);
+          tl.to(driver, { t: dur, duration: dur, ease: "none" }, at);
+
+          return {
+            distance: D,
+            overscan: overscan,
+            peakX: maxX,
+            peakY: maxY,
+            peakRoll: maxRoll,
+          };
+        };
+      })();
+window.__timelines = window.__timelines || {};
+const tl = gsap.timeline({ paused: true });
+cameraShake(tl, "#rig", { profile: "handheld-normal-strong", duration: 3.4 });
+tl.fromTo("#t1", { x: -1700 }, { x: 0, duration: 0.8, ease: "expo.out" }, 0.15);
+const W = ".hf-catalog-chromatic-aberration-wipe", at = 2.4;
+tl.fromTo(W+" .to", {"--hf-clip-right":"100%","--hf-to-x":"60px"}, {"--hf-clip-right":"0%","--hf-to-x":"0px",duration:.9,ease:"power3.inOut"}, at)
+  .to(W+" .from", {"--hf-from-x":"-70px","--hf-from-blur":"5px",duration:.9,ease:"power3.inOut"}, at)
+  .fromTo(W+" .fx", {"--hf-fx-x":"-110%"}, {"--hf-fx-x":"110%",duration:.58,ease:"power2.inOut"}, at+.18)
+  .fromTo(W+" .rgb", {"--hf-rgb-opacity":0,"--hf-rgb-x":"-16px"}, {"--hf-rgb-opacity":1,"--hf-rgb-x":"16px",repeat:3,yoyo:true,duration:.07,ease:"steps(1)"}, at+.32);
+const G = ".hf-catalog-rgb-glitch-text";
+for (const t of [3.4, 4.1]) tl.to(G, {"--hf-glitch-red":"-22px","--hf-glitch-blue":"22px",duration:.06,repeat:5,yoyo:true,ease:"steps(1)"}, t);
+tl.set(W+" .from", { visibility: "hidden" }, at + .9);
+tl.set("#s3", { visibility: "visible" }, 5.7).set(W, { visibility: "hidden" }, 5.7);
+attachMotionBlur("#t1", tl);
+window.__timelines.main = tl;
+tl.seek(0);
+</script></body></html>
