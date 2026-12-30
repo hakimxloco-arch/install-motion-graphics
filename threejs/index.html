@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ms"><head><meta charset="UTF-8"><meta name="viewport" content="width=1920, height=1080">
+<script src="gsap.min.js"></script>
+<script type="importmap">{"imports":{"three":"./three.module.js"}}</script>
+<style>*{margin:0}html,body{width:1920px;height:1080px;overflow:hidden;background:#12323b}#root{position:relative;width:1920px;height:1080px;overflow:hidden}canvas{position:absolute;inset:0}</style></head>
+<body><div id="root" data-composition-id="main" data-start="0" data-duration="5" data-width="1920" data-height="1080"><canvas id="c" width="1920" height="1080"></canvas></div>
+<script>
+// Timeline didaftar terus; adegan Three.js dilukis mengikut masa timeline, bukan jam.
+window.__timelines = window.__timelines || {};
+const state = { t: 0 };
+let draw = () => {};
+const tl = gsap.timeline({ paused: true });
+tl.to(state, { t: 5, duration: 5, ease: "none", onUpdate: () => draw(state.t) }, 0);
+window.__timelines.main = tl;
+</script>
+<script type="module">
+import * as THREE from "three";
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("c"), antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(1920, 1080, false);
+const scene = new THREE.Scene(); scene.background = new THREE.Color("#12323b");
+const camera = new THREE.PerspectiveCamera(35, 16 / 9, 0.1, 100);
+scene.add(new THREE.HemisphereLight("#fff1d6", "#12323b", 2));
+const key = new THREE.DirectionalLight("#ffffff", 3); key.position.set(4, 7, 5); scene.add(key);
+const N = 11, geo = new THREE.BoxGeometry(0.82, 1, 0.82);
+const mesh = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ roughness: 0.55 }), N * N);
+const low = new THREE.Color("#1f8a8c"), high = new THREE.Color("#ffb03b"), m = new THREE.Matrix4(), col = new THREE.Color();
+scene.add(mesh);
+draw = (t) => {
+  let i = 0;
+  for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) {
+    const px = x - 5, pz = z - 5, d = Math.hypot(px, pz);
+    const grow = THREE.MathUtils.smoothstep(t, d * 0.12, d * 0.12 + 0.8);
+    const h = Math.max(0.02, grow * (1.6 + 1.3 * Math.sin(d * 1.1 - t * 2.6)));
+    m.makeScale(1, h, 1).setPosition(px, h / 2, pz); mesh.setMatrixAt(i, m);
+    mesh.setColorAt(i++, col.copy(low).lerp(high, Math.min(1, h / 2.9)));
+  }
+  mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true;
+  const a = 0.6 + t * 0.16; camera.position.set(Math.sin(a) * 18.5, 11.5, Math.cos(a) * 18.5); camera.lookAt(0, 0.8, 0);
+  renderer.render(scene, camera);
+};
+draw(state.t);
+</script></body></html>

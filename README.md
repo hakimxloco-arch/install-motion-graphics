@@ -17,3 +17,14 @@ Tambah kesan lain dari folder `effects`:
 npx hyperframes catalog
 npx hyperframes add <nama>
 ```
+
+- `threejs/`: adegan 3D Three.js yang dirender ke MP4
+
+## Skill Claude Code
+
+```
+bash setup-skills.sh          # skill sahaja
+bash setup-skills.sh --deps   # termasuk pakej Python dan Node
+```
+
+Memasang [ghost-editor](https://github.com/kurbaitaev/ghost-editor), [claude-shorts](https://github.com/AgriciDaniel/claude-shorts), [OpenMotion](https://github.com/nexu-io/openmotion) dan [motion-design](https://github.com/LottieFiles/motion-design-skill).
