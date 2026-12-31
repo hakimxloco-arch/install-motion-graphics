@@ -28,7 +28,7 @@ add "$T/motion/skills/motion-design" motion-design
 
 if [ "${1:-}" = "--deps" ]; then
   python3 -m venv "$HOME/.shorts-skill"
-  "$HOME/.shorts-skill/bin/pip" install -q "faster-whisper>=1.0.0" "mediapipe>=0.10.0" numpy opencv-python
+  "$HOME/.shorts-skill/bin/pip" install -q "faster-whisper>=1.0.0" "av<18" "mediapipe>=0.10.0" numpy opencv-python
   (cd "$S/shorts/remotion" && npm ci)
   python3 -m venv "$HOME/.venvs/media"
   "$HOME/.venvs/media/bin/pip" install -q numpy opencv-python pillow google-genai openai-whisper
